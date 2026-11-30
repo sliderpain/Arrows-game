@@ -1,6 +1,6 @@
 // Offline support: everything the game needs is cached on first visit.
 // Bump VERSION whenever any file below changes, so phones pick up the update.
-const VERSION = 'arrows-v3';
+const VERSION = 'arrows-v4';
 const FILES = [
   './',
   './index.html',

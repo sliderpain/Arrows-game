@@ -71,3 +71,14 @@ test('restoring every arrow marks the board done', () => {
   assert.equal(b.done, true);
   assert.equal(inProgress(b), false);
 });
+
+test('a negative or huge time step never breaks a sliding arrow', async () => {
+  const { slidPoints } = await import('../js/game.js');
+  const b = createBoard(5, 1), a = b.arrows.at(-1);
+  tap(b, a);
+  step(b, -0.03);
+  assert.ok(a.t >= 0);
+  assert.ok(slidPoints(a).every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+  a.t = -1;
+  assert.ok(slidPoints(a).every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+});

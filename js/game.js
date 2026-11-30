@@ -78,7 +78,7 @@ export function step(board, dt) {
   for (const a of board.arrows) {
     if (a.gone) continue;
     if (a.moving) {
-      a.t += dt * (22 + a.t * 3);
+      a.t = Math.max(0, a.t + Math.max(0, dt) * (22 + a.t * 3));
       if (a.t > board.W + board.H + a.pts.length) {
         a.gone = true;
         if (!board.done && board.arrows.every(b => b.gone)) { board.done = true; cleared = true; }
@@ -95,6 +95,7 @@ export function step(board, dt) {
 export function slidPoints(a) {
   const n = a.pts.length, [hx, hy] = a.pts[n - 1], [dx, dy] = DIRS[a.dir];
   const at = s => {
+    s = Math.max(0, s);
     if (s >= n - 1) return [hx + dx * (s - n + 1), hy + dy * (s - n + 1)];
     const i = Math.floor(s), f = s - i, p = a.pts[i], q = a.pts[i + 1];
     return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];

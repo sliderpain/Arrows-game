@@ -54,19 +54,27 @@ function resize() {
 }
 
 // Animation loop runs only while something is moving or shaking.
-let running = false, prev = 0;
+// Time is measured between frame timestamps only: on Android a frame's timestamp can be
+// earlier than performance.now() read in the tap handler, which used to give a negative step.
+let running = false, prev = null;
 function frame(now) {
-  const dt = Math.min(0.05, (now - prev) / 1000);
-  prev = now;
-  const { busy, cleared } = step(board, dt);
-  draw(ctx, board, L);
-  if (cleared) finish();
-  if (busy) requestAnimationFrame(frame); else running = false;
+  let busy = false;
+  try {
+    const dt = prev === null ? 0 : Math.min(0.05, Math.max(0, (now - prev) / 1000));
+    prev = now;
+    const r = step(board, dt);
+    busy = r.busy;
+    draw(ctx, board, L);
+    if (r.cleared) finish();
+  } finally {
+    // Even if a frame fails, the loop must never be left marked as running.
+    if (busy) requestAnimationFrame(frame); else running = false;
+  }
 }
 function kick() {
   if (running) return;
   running = true;
-  prev = performance.now();
+  prev = null;
   requestAnimationFrame(frame);
 }
 
