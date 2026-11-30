@@ -59,3 +59,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) resi
 
 window.__game = { get board() { return board; }, get L() { return L; }, progress };
 load();
+
+// Offline support (needs https or localhost).
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}

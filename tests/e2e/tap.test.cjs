@@ -3,33 +3,20 @@
 // Run: npm run test:e2e   (uses the preinstalled Playwright)
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('node:http');
-const fs = require('node:fs');
-const path = require('node:path');
 const { chromium, devices } = require('playwright');
+const { start } = require('./server.cjs');
 
-const ROOT = path.join(__dirname, '..', '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 let server, base, browser;
 
 before(async () => {
-  server = http.createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (p.endsWith('/')) p += 'index.html';
-    const f = path.join(ROOT, path.normalize(p));
-    if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
-    fs.createReadStream(f).pipe(res);
-  });
-  await new Promise(r => server.listen(0, r));
-  base = `http://localhost:${server.address().port}/`;
+  ({ server, base } = await start());
   browser = await chromium.launch();
 });
 after(async () => { await browser.close(); server.close(); });
 
 for (const device of ['iPhone SE', 'iPhone 13']) for (const d of [3, 4]) {
   test(`${device}: taps select the intended arrow on difficulty ${d}`, async () => {
-    const ctx = await browser.newContext({ ...devices[device] });
+    const ctx = await browser.newContext({ ...devices[device], serviceWorkers: 'block' });
     const page = await ctx.newPage();
     for (const level of [1, 2, 3, 4, 5]) {
       await page.addInitScript(([d, level]) => localStorage.setItem('arrows', JSON.stringify({ diff: d, levels: [1, 1, 1, d === 3 ? level : 1, d === 4 ? level : 1] })), [d, level]);
