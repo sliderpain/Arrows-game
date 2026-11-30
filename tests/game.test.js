@@ -1,7 +1,7 @@
 // Rules and tap hit-testing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBoard, blocked, tap, arrowAt, step } from '../js/game.js';
+import { createBoard, blocked, tap, arrowAt, step, removeArrows, inProgress } from '../js/game.js';
 
 test('tapping inside any cell of an arrow selects that arrow (two largest boards)', () => {
   // Points inside a cell: centre and near each corner.
@@ -48,4 +48,26 @@ test('clearing every arrow reports the level as cleared exactly once', () => {
   assert.equal(cleared, 1);
   assert.ok(b.done && b.arrows.every(a => a.gone));
   assert.equal(step(b, 0.016).cleared, false);
+});
+
+test('restoring cleared arrows frees their cells and keeps the rest playable', () => {
+  const b = createBoard(4, 9), n = b.arrows.length;
+  const ids = [n - 1, n - 2, n - 3];
+  assert.equal(inProgress(b), false);
+  removeArrows(b, [...ids, 99999, -1, n - 1]);      // junk and duplicates are ignored
+  for (const id of ids) {
+    const a = b.arrows[id];
+    assert.ok(a.gone && !a.moving);
+    assert.ok(a.pts.every(([x, y]) => b.own[y * b.W + x] === -1));
+  }
+  assert.equal(inProgress(b), true);
+  assert.equal(b.done, false);
+  for (let i = n - 4; i >= 0; i--) assert.equal(tap(b, b.arrows[i]), 'moving');
+});
+
+test('restoring every arrow marks the board done', () => {
+  const b = createBoard(0, 4);
+  removeArrows(b, b.arrows.map(a => a.id));
+  assert.equal(b.done, true);
+  assert.equal(inProgress(b), false);
 });

@@ -1,20 +1,51 @@
-import { createBoard, tap, step } from './game.js';
+import { createBoard, tap, step, removeArrows, inProgress } from './game.js';
 import { layout, draw } from './render.js';
 import { onTap } from './input.js';
 import { loadProgress, saveProgress } from './storage.js';
 
 const $ = s => document.querySelector(s);
-const cv = $('#c'), ctx = cv.getContext('2d'), win = $('#win');
+const cv = $('#c'), ctx = cv.getContext('2d'), win = $('#win'), askBox = $('#ask');
 const progress = loadProgress();
 let board, L;
 
-function load() {
-  board = createBoard(progress.diff, progress.levels[progress.diff]);
-  $('#title').textContent = 'שלב ' + progress.levels[progress.diff];
+// Loads the current level of the selected difficulty, restoring cleared arrows
+// unless `fresh` (restart, next level).
+function load(fresh) {
+  const d = progress.diff, level = progress.levels[d], saved = progress.boards[d];
+  board = createBoard(d, level);
+  if (!fresh && saved && saved.level === level) removeArrows(board, saved.gone);
+  else progress.boards[d] = null;
+  $('#title').textContent = 'שלב ' + level;
   win.style.display = 'none';
-  document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', +b.dataset.d === progress.diff));
+  askBox.style.display = 'none';
+  document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', +b.dataset.d === d));
   saveProgress(progress);
   resize();
+  if (board.done) finish();   // the app was closed while the last arrow was leaving
+}
+
+// Level cleared: count it at once so closing the app keeps it.
+function finish() {
+  progress.levels[board.d]++;
+  progress.boards[board.d] = null;
+  saveProgress(progress);
+  win.style.display = 'flex';
+}
+
+// Remember each cleared arrow as soon as it starts leaving.
+function remember(a) {
+  const d = board.d;
+  if (!progress.boards[d] || progress.boards[d].level !== board.level) progress.boards[d] = { level: board.level, gone: [] };
+  progress.boards[d].gone.push(a.id);
+  saveProgress(progress);
+}
+
+// Yes/no question in large print; `yes` runs only on כן.
+function ask(text, yes) {
+  $('#askText').textContent = text;
+  askBox.style.display = 'flex';
+  $('#yes').onclick = () => { askBox.style.display = 'none'; yes(); };
+  $('#no').onclick = () => { askBox.style.display = 'none'; };
 }
 
 function resize() {
@@ -29,11 +60,7 @@ function frame(now) {
   prev = now;
   const { busy, cleared } = step(board, dt);
   draw(ctx, board, L);
-  if (cleared) {
-    progress.levels[progress.diff]++;   // saved immediately so closing the app keeps it
-    saveProgress(progress);
-    win.style.display = 'flex';
-  }
+  if (cleared) finish();
   if (busy) requestAnimationFrame(frame); else running = false;
 }
 function kick() {
@@ -43,13 +70,19 @@ function kick() {
   requestAnimationFrame(frame);
 }
 
-onTap(cv, () => ({ board, L }), a => { if (tap(board, a)) kick(); });
+onTap(cv, () => ({ board, L }), a => {
+  const r = tap(board, a);
+  if (r === 'moving') remember(a);
+  if (r) kick();
+});
 
-$('#restart').onclick = load;
+// Restart and skip ask first only when some arrows were already cleared.
+const restart = () => load(true);
 // When the level is already finished, its progress was already counted.
-const advance = () => { if (!board.done) { progress.levels[progress.diff]++; } load(); };
-$('#skip').onclick = advance;
-$('#next').onclick = load;
+const skip = () => { if (!board.done) progress.levels[board.d]++; load(true); };
+$('#restart').onclick = () => inProgress(board) ? ask('להתחיל את השלב מחדש?', restart) : restart();
+$('#skip').onclick = () => inProgress(board) ? ask('לדלג לשלב הבא?', skip) : skip();
+$('#next').onclick = () => load(true);
 document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { progress.diff = +b.dataset.d; load(); });
 
 addEventListener('resize', resize);

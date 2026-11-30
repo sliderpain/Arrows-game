@@ -51,6 +51,21 @@ export function tap(board, a) {
   return 'moving';
 }
 
+// Restore a saved board: these arrows were already cleared.
+export function removeArrows(board, ids) {
+  for (const id of ids) {
+    const a = board.arrows[id];
+    if (!a || a.gone) continue;
+    release(board, a);
+    a.moving = false;
+    a.gone = true;
+  }
+  if (board.arrows.every(a => a.gone)) board.done = true;
+}
+
+// True once the player has cleared at least one arrow on an unfinished board.
+export const inProgress = board => !board.done && board.arrows.some(a => a.gone || a.moving);
+
 function release(board, a) {
   a.moving = true;
   a.pts.forEach(([x, y]) => { board.own[y * board.W + x] = -1; });
