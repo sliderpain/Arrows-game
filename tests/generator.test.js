@@ -5,7 +5,7 @@ import { generate, SIZES, DIRS } from '../js/generator.js';
 import { createBoard, blocked, tap, rngFor } from './helpers.js';
 
 const LEVELS = +process.env.LEVELS || 500;
-const NAMES = ['easy', 'medium', 'hard', 'very hard', 'top'];
+const NAMES = ['easy', 'medium', 'hard', 'very hard', 'top', 'hardest'];
 
 for (let d = 0; d < SIZES.length; d++) {
   test(`${NAMES[d]} (${SIZES[d][0]}x${SIZES[d][1]}): ${LEVELS} levels are valid and solvable`, () => {
@@ -68,18 +68,18 @@ for (let d = 0; d < SIZES.length; d++) {
 }
 
 test('generation is deterministic', () => {
-  for (let d = 0; d < 5; d++) for (const level of [1, 2, 77, 1000, 123456])
+  for (let d = 0; d < SIZES.length; d++) for (const level of [1, 2, 77, 1000, 123456])
     assert.equal(JSON.stringify(generate(d, level)), JSON.stringify(generate(d, level)));
 });
 
 test('different levels differ', () => {
-  for (let d = 0; d < 5; d++)
+  for (let d = 0; d < SIZES.length; d++)
     assert.notEqual(JSON.stringify(generate(d, 1)), JSON.stringify(generate(d, 2)));
 });
 
 test('generation is fast enough for the phone', () => {
   const t = performance.now();
-  for (let level = 1; level <= 50; level++) generate(4, level);
+  for (let level = 1; level <= 50; level++) generate(SIZES.length - 1, level);
   const ms = (performance.now() - t) / 50;
   console.log(`  largest board: ${ms.toFixed(1)} ms per level`);
   assert.ok(ms < 150, `${ms} ms per level`);

@@ -6,7 +6,7 @@ import { createBoard, blocked, tap, arrowAt, step, removeArrows, inProgress } fr
 test('tapping inside any cell of an arrow selects that arrow (two largest boards)', () => {
   // Points inside a cell: centre and near each corner.
   const offs = [[0.5, 0.5], [0.08, 0.08], [0.92, 0.08], [0.08, 0.92], [0.92, 0.92]];
-  for (const d of [3, 4]) for (let level = 1; level <= 100; level++) {
+  for (const d of [4, 5]) for (let level = 1; level <= 100; level++) {
     const b = createBoard(d, level);
     for (const a of b.arrows) for (const [x, y] of a.pts) for (const [u, v] of offs)
       assert.equal(arrowAt(b, x + u, y + v), a, `d${d} L${level} arrow ${a.id} at ${x},${y}`);
@@ -15,7 +15,7 @@ test('tapping inside any cell of an arrow selects that arrow (two largest boards
 
 test('tapping an empty cell picks a neighbouring arrow only when close', () => {
   for (let level = 1; level <= 200; level++) {
-    const b = createBoard(4, level);
+    const b = createBoard(5, level);
     for (let i = 0; i < b.W * b.H; i++) {
       if (b.own[i] >= 0) continue;
       const x = i % b.W, y = i / b.W | 0;

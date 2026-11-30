@@ -50,7 +50,7 @@ test('installed game works offline and keeps progress after reopening', async ()
   await page.waitForFunction(() => window.__game && window.__game.board);
   const p = await page.evaluate(() => window.__game.progress);
   assert.equal(p.diff, 2, 'selected difficulty kept');
-  assert.deepEqual(p.levels, [2, 1, 1, 1, 1], 'level progress kept');
+  assert.deepEqual(p.levels, [2, 1, 1, 1, 1, 1], 'level progress kept');
   await page.click('[data-d="0"]');
   assert.equal(await page.textContent('#title'), 'שלב 2');
   assert.deepEqual(errors, []);

@@ -1,8 +1,9 @@
 // Level generator. Pure: no DOM, runs in the browser and in Node tests.
 // Kept equivalent to the prototype so the same level numbers produce the same boards.
 
-// [columns, rows, max extra length]; arrow length is 3 + rand(max), so ~9/12/16/21/28 at most.
-export const SIZES = [[7, 9, 7], [10, 13, 10], [13, 17, 14], [17, 23, 19], [22, 30, 26]];
+// [columns, rows, max extra length]; arrow length is 3 + rand(max), so ~9/12/16/21/28/32 at most
+// before tails are lengthened to fill holes.
+export const SIZES = [[7, 9, 7], [10, 13, 10], [13, 17, 14], [17, 23, 19], [22, 30, 26], [25, 34, 30]];
 export const COLORS = ['#ff4f9a', '#76ee59', '#3d9bff', '#ffd21f', '#a65cff', '#ff8a3d'];
 // right, down, left, up
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];

@@ -14,12 +14,12 @@ before(async () => {
 });
 after(async () => { await browser.close(); server.close(); });
 
-for (const device of ['iPhone SE', 'iPhone 13']) for (const d of [3, 4]) {
+for (const device of ['iPhone SE', 'iPhone 13']) for (const d of [4, 5]) {
   test(`${device}: taps select the intended arrow on difficulty ${d}`, async () => {
     const ctx = await browser.newContext({ ...devices[device], serviceWorkers: 'block' });
     const page = await ctx.newPage();
     for (const level of [1, 2, 3, 4, 5]) {
-      await page.addInitScript(([d, level]) => localStorage.setItem('arrows', JSON.stringify({ diff: d, levels: [1, 1, 1, d === 3 ? level : 1, d === 4 ? level : 1] })), [d, level]);
+      await page.addInitScript(([d, level]) => localStorage.setItem('arrows', JSON.stringify({ diff: d, levels: [0, 1, 2, 3, 4, 5].map(i => i === d ? level : 1) })), [d, level]);
       await page.goto(base);
       await page.waitForFunction(() => window.__game && window.__game.board);
       const box = await page.locator('#c').boundingBox();
