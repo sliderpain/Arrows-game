@@ -5,8 +5,11 @@ const { chromium, devices } = require('playwright');
 const { start } = require('./server.cjs');
 
 let server, base, browser;
-before(async () => { ({ server, base } = await start()); browser = await chromium.launch(); });
-after(async () => { await browser.close(); server.close(); });
+before(async () => {
+  if (process.env.SITE) base = process.env.SITE; else ({ server, base } = await start());
+  browser = await chromium.launch();
+});
+after(async () => { await browser.close(); if (server) server.close(); });
 
 // Clears the level by tapping arrows in reverse placement order.
 async function solve(page) {
