@@ -16,6 +16,7 @@ function load(fresh) {
   if (!fresh && saved && saved.level === level) removeArrows(board, saved.gone);
   else progress.boards[d] = null;
   $('#title').textContent = 'שלב ' + level;
+  $('#prev').disabled = level <= 1;
   win.style.display = 'none';
   askBox.style.display = 'none';
   document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', +b.dataset.d === d));
@@ -90,6 +91,9 @@ const restart = () => load(true);
 const skip = () => { if (!board.done) progress.levels[board.d]++; load(true); };
 $('#restart').onclick = () => inProgress(board) ? ask('להתחיל את השלב מחדש?', restart) : restart();
 $('#skip').onclick = () => inProgress(board) ? ask('לדלג לשלב הבא?', skip) : skip();
+// Back one level from the level on screen (also from the win screen, where progress already moved on).
+const goBack = () => { progress.levels[board.d] = Math.max(1, board.level - 1); load(true); };
+$('#prev').onclick = () => { if (board.level > 1) inProgress(board) ? ask('לחזור לשלב הקודם?', goBack) : goBack(); };
 $('#next').onclick = () => load(true);
 document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { progress.diff = +b.dataset.d; load(); });
 

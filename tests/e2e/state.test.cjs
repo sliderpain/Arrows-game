@@ -112,3 +112,38 @@ test('closing the app while the last arrow leaves still counts the level', async
   assert.deepEqual(await goneIds(page), []);
   await ctx.close();
 });
+
+test('previous goes back one level, asks when arrows were cleared, and is off on level 1', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  let page = await ctx.newPage();
+  await page.goto(base); await ready(page);
+  assert.equal(await page.isDisabled('#prev'), true);
+  await page.click('#skip'); await page.click('#skip');
+  assert.equal(await title(page), 'שלב 3');
+  assert.equal(await page.isDisabled('#prev'), false);
+
+  await page.click('#prev');                             // fresh board: no question
+  assert.equal(await askShown(page), false);
+  assert.equal(await title(page), 'שלב 2');
+
+  await clear(page, 1);
+  await page.click('#prev');
+  assert.equal(await page.textContent('#askText'), 'לחזור לשלב הקודם?');
+  await page.click('#no');
+  assert.equal(await title(page), 'שלב 2');
+  await page.click('#prev'); await page.click('#yes');
+  assert.equal(await title(page), 'שלב 1');
+  assert.equal(await page.isDisabled('#prev'), true);
+
+  // From the win screen, previous means the level before the one just solved.
+  await page.click('#skip'); await page.click('#skip');  // level 3
+  const n = await page.evaluate(() => window.__game.board.arrows.length);
+  await clear(page, n);
+  await page.locator('#win').waitFor({ state: 'visible', timeout: 10000 });
+  await page.click('#prev');
+  assert.equal(await title(page), 'שלב 2');
+
+  page = await reopen(ctx, page);                        // remembered after closing
+  assert.equal(await title(page), 'שלב 2');
+  await ctx.close();
+});
